@@ -1,0 +1,6 @@
+pymupdf
+tiktoken
+faiss-cpu
+numpy
+requests
+streamlit
