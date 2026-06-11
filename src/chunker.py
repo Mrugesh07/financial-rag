@@ -5,7 +5,7 @@
 import re
 import tiktoken
 from collections import Counter
-
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 # ── Tokenizer ──────────────────────────────────────────────────────────────────
 # cl100k_base matches text-embedding-3-small, gpt-4o, gpt-4o-mini exactly
 ENCODING       = tiktoken.get_encoding("cl100k_base")
@@ -17,54 +17,18 @@ def count_tokens(text: str) -> int:
     """Exact token count using the same tokenizer as your embedding model."""
     return len(ENCODING.encode(text))
 
-
 def split_text(text: str, max_tokens: int, overlap: int) -> list[str]:
-    """
-    Split text into chunks guaranteed <= max_tokens each.
-
-    Steps:
-      1. Encode full page text ONCE into token IDs
-      2. Slide a window of max_tokens across the token list
-      3. Decode each window ONCE
-      4. Walk backward in the decoded string to find a sentence boundary
-      5. Re-encode only the trimmed chunk to get the accurate end position
-      6. Slide forward by (window_size - overlap)
-    """
-    tokens = ENCODING.encode(text)
-    total  = len(tokens)
-
-    if total <= max_tokens:
-        return [text]
-
-    chunks = []
-    start  = 0
-
-    while start < total:
-        end        = min(start + max_tokens, total)
-        chunk_text = ENCODING.decode(tokens[start:end])   # decode ONCE
-
-        # Find sentence boundary in the decoded string — no re-decoding
-        if end < total:
-            cut = len(chunk_text)
-            for i in range(len(chunk_text) - 1, max(len(chunk_text) - 120, 0), -1):
-                if chunk_text[i] in ".?!\n":
-                    cut = i + 1
-                    break
-            chunk_text = chunk_text[:cut]
-            # Recalculate end in token space after boundary trim
-            end = start + len(ENCODING.encode(chunk_text))
-
-        stripped = chunk_text.strip()
-        if stripped:
-            chunks.append(stripped)
-
-        next_start = end - overlap
-        if next_start <= start:           # guard: always move forward
-            next_start = start + max(1, max_tokens - overlap)
-        start = next_start
-
-    return chunks
-
+    # LangChain's RecursiveCharacterTextSplitter splits on natural boundaries
+    # paragraph → sentence → word — in that order
+    # we convert token limits to approximate character limits for LangChain
+    # 1 token ≈ 3.5 characters for financial text
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size    = max_tokens * 4,   # approximate chars per chunk
+        chunk_overlap = overlap * 4,      # approximate chars of overlap
+        separators    = ["\n\n", "\n", ". ", " ", ""]
+    )
+    chunks = splitter.split_text(text)
+    return [c.strip() for c in chunks if c.strip()]
 
 # ── Noise patterns specific to Siemens 2024 report ────────────────────────────
 STRIP_PATTERNS = [

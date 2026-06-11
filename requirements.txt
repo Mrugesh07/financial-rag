@@ -4,3 +4,8 @@ faiss-cpu
 numpy
 requests
 streamlit
+fastapi
+uvicorn
+python-multipart
+langchain
+langchain-text-splitters
