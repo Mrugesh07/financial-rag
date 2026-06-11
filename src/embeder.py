@@ -8,7 +8,7 @@ import faiss
 
 EMBED_MODEL = "nomic-embed-text"
 EMBED_DIM   = 768
-OLLAMA_URL  = "http://localhost:11434/api/embeddings"
+OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434") + "/api/embeddings"
 BATCH_SIZE  = 20
 
 INDEX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index")

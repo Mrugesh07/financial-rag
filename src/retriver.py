@@ -5,7 +5,7 @@ import numpy as np
 import faiss
 
 
-OLLAMA_URL  = "http://localhost:11434/api/embeddings"
+OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434") + "/api/embeddings"
 EMBED_MODEL = "nomic-embed-text"
 EMBED_DIM   = 768
 

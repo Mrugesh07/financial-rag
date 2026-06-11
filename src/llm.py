@@ -1,6 +1,7 @@
+import os
 import requests
 
-OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
+OLLAMA_CHAT_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434") + "/api/chat"
 LLM_MODEL       = "llama3.2"
 
 # generic system prompt — works for any company's annual report
